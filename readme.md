@@ -1,106 +1,150 @@
 # Exec Forge
 
-Forge 0.2.0 is a local version control system for regular files on Linux. The
-`exec-forge` binary records text, binary data and Unix executable modes in
-`.exec/`. Git still carries history between machines in the Execute starter.
-The [release notes](docs/release-0.2.0.md) describe the checks and remaining
-limits. The [roadmap](roadmap.md) describes future work.
+Forge is a local version control system for Linux. It records the exact
+contents and executable mode of each file when you stage it. You can keep
+editing, commit the staged version, and export that revision to a separate
+directory without disturbing your work.
 
-## Build with the Execute starter
+The `exec-forge` command stores history in `.exec/` and offers text and JSON
+output. In projects managed by the [Execute starter kit](https://github.com/exec-software/exec),
+Djinn records Forge snapshots and Git carries them between machines.
 
-The bundled Djinn runs on Linux x86-64 with glibc 2.38 or later. See the
-[contributor guide](docs/contributing.md) for dependencies and the local
-commit hook. The starter builds this checkout without cloning itself.
+[Release notes and upgrade guide](docs/release-0.2.0.md) · [Contributing](docs/contributing.md) · [Roadmap](roadmap.md)
 
-```sh
-./setup.sh --install-hook
-.execute/djinn.an check
-.execute/djinn.an test
-.execute/djinn-runtime/bin/exec-forge --version
-```
+## Build from source
 
-## Build with Cargo and try it
-
-Use stable Rust (manifest minimum 1.89), Cargo, a native C toolchain and the
-locked dependencies. Add `--offline` if the dependency cache is complete.
+Use Linux, stable Rust 1.89 or later, Cargo, and a native C toolchain.
+From the repository root, build the locked dependencies and put the
+executable on your current shell’s search path.
 
 ```sh
 export CARGO_TARGET_DIR="$PWD/.execute/djinn-void/cargo-target"
 cargo build --locked --release
 export PATH="$CARGO_TARGET_DIR/release:$PATH"
+exec-forge --version
+```
+
+The binary reports `exec-forge 0.2.0`. Add `--offline` to the Cargo command
+if the dependencies are already cached.
+
+## Save one draft while editing the next
+
+Try this in a temporary directory, separate from the Forge source checkout.
+The two configuration commands set the author for this demo repository only.
+
+```sh
 cd "$(mktemp -d)"
 exec-forge init demo
 cd demo
 exec-forge config set user.name "Example Developer"
 exec-forge config set user.email dev@example.invalid
-printf 'first\n' > greeting.txt
-exec-forge add -- greeting.txt
-exec-forge commit -m "Add greeting"
-exec-forge branch feature/welcome
-exec-forge checkout feature/welcome
-printf 'second\n' >> greeting.txt
-exec-forge add .
-exec-forge commit -m "Extend greeting"
-exec-forge checkout main
-exec-forge merge feature/welcome
+printf 'First draft\n' > note.txt
+exec-forge add -- note.txt
+printf 'Second draft\n' > note.txt
+exec-forge commit -m "Save the first draft"
+exec-forge export ../saved
+cat ../saved/note.txt note.txt
+exec-forge status
 exec-forge --json fsck
-exec-forge export ../restored
-cmp greeting.txt ../restored/greeting.txt
 ```
 
-`--repo DIR` starts discovery in a chosen directory. Use `--json` for command
-results and check the exit status. A merge conflict exits 2. Argument errors
-can also exit 2, so check the result before acting. Diagnostics go to stderr.
-Run `exec-forge COMMAND --help` for syntax.
+The last three commands show the exported file, the working file, the
+unstaged edit, and the result of checking the object store.
 
-## Daily operations
+```text
+First draft
+Second draft
+ M "note.txt"
+{"reachable":3,"removed":0,"unreachable":0}
+```
 
-| Command | Behavior |
+The three reachable objects are the file contents, the directory tree, and
+the commit. To save the second draft, run `exec-forge add -- note.txt`
+followed by `exec-forge commit -m "Revise the draft"`.
+
+## Everyday commands
+
+Prefix each command with `exec-forge`. Use `--repo DIR` to start repository
+discovery in another directory. File arguments are relative to that location.
+Run `exec-forge COMMAND --help` for the full syntax.
+
+| Command | Purpose |
 | --- | --- |
-| `status`, `add PATH ...`, `add --all` | Compare HEAD, the index and the working files. Stage exact file bytes, modes and deletions. Later edits stay in the worktree. |
-| `unstage --all`, `commit -m MESSAGE` | Clear staging without rewriting files or commit the staged tree. |
-| `log --graph --oneline --count 20` | Traverse all parents. Without `--graph`, follow first parents. |
-| `show REV`, `diff OLD [NEW]` | Inspect a commit or object, or compare two revisions. Binary changes have a summary. |
-| `branch`, `branch NAME`, `branch -d NAME` | List branches, create one at HEAD or remove a merged, inactive branch. |
-| `checkout NAME`, `merge NAME` | Switch branches or integrate a branch with a fast-forward or three-way merge. |
-| `tag -l`, `tag NAME [REV] [-m MESSAGE]`, `tag -d NAME` | List, create and remove lightweight or annotated tags. |
-| `config [--global] get KEY`, `config [--global] set KEY VALUE` | Local settings override the user's settings one key at a time. Keys include `user.name`, `user.email`, `branch.default` and `core.compression`. |
-| `fsck`, `export DIR [--revision REV]` | Check the store or recover a verified commit into a new directory. |
-| `gc`, `gc --prune --retain-days 30` | Inspect unreachable data. Only `--prune` deletes eligible objects. Back up first. |
+| `status` | Compare the current commit, staged changes, and working files. |
+| `add -- PATH`, `add --all` | Stage selected paths or all visible changes, including deletions. |
+| `unstage --all` | Clear staging while keeping working files intact. |
+| `log --graph --oneline --count 20` | Follow all parents. Omit `--graph` for first-parent history. |
+| `show REV`, `diff OLD [NEW]` | Inspect a revision or compare two trees. Binary changes have a summary. |
+| `branch`, `branch NAME`, `branch -d NAME` | List branches, create one at HEAD, or delete a merged, inactive branch. |
+| `checkout NAME`, `merge NAME` | Switch branches or integrate changes by fast-forward or three-way merge. |
+| `tag -l`, `tag NAME [REV] [-m MESSAGE]`, `tag -d NAME` | List, create, or remove tags. A message creates an annotated tag. |
+| `config [--global] get KEY`, `config [--global] set KEY VALUE` | Read or set `user.name`, `user.email`, `branch.default`, or `core.compression`. Local values take precedence. |
+| `fsck`, `export DIR [--revision REV]` | Verify the object store or restore a commit into a new directory. |
 
-Use a separate directory for standalone Forge work. Bulk staging honors
-`.forgeignore` and `.gitignore` for new files and excludes `.git` and `.exec`.
-Reserve `add --snapshot` for Djinn's isolated, audited index export. It
-includes ignored files.
+Bulk staging honors `.forgeignore` and `.gitignore` for new files and excludes
+`.exec` and `.git`. Reserve `add --snapshot` for Djinn’s isolated, audited
+export of the Git index. It includes ignored files.
 
-## Resolve conflicts and recover
+## Resolve a merge
 
-Read `exec-forge --json status` for `conflicts` and `merging`. Resolve text
-markers by editing each file. A conflicting binary or oversized text file
-keeps the local side for explicit review. Use `export` on the other revision
-to inspect its contents. Stage each decision with `add -- PATH`, then
-`commit -m MESSAGE`. To abandon a merge, save any new edits elsewhere before
-`merge --abort`. Forge refuses to overwrite unexpected edits. Unrelated
-histories and multiple best merge bases require manual reconciliation.
+Use `exec-forge --json status` to inspect `conflicts` and `merging`. A merge
+conflict exits with status 2. Argument errors can also exit with status 2,
+so check the result and diagnostics on standard error before automating a
+response.
 
-If a worktree transition is interrupted, save a copy of the worktree and
-`.exec`, then run `recover` and `fsck`. Recovery checks the journal against
-the recorded trees and metadata. Stop and inspect any unexpected state
-before modifying files or attempting maintenance.
+1. Resolve text markers in the affected files. When conflicting versions
+   contain binary data or exceed the 2 MiB text merge limit, Forge keeps
+   the local version for review. Use `exec-forge export ../incoming --revision NAME`
+   to inspect the other branch in a new directory.
+2. Stage each decision with `exec-forge add -- PATH`, then finish with
+   `exec-forge commit -m "Resolve merge"`.
 
-## Use with Djinn
+To abandon the merge, **save new edits elsewhere first**, then run
+`exec-forge merge --abort`. Forge refuses to overwrite unexpected edits.
+Unrelated histories and multiple best merge bases require manual reconciliation.
 
-In a starter checkout, work through `.execute/djinn.an vcs`. Git supplies the
-index, branches and transport. Djinn records native `main` snapshots, checks
-their contents and audits the proposed Git index. Native branch, staging and
-maintenance commands belong in standalone repositories. A Git-carried store
-accepts only the supported refs and reachable objects.
+## Recovery and limits
 
-Forge compression and hashes do not provide confidentiality or authenticate
-the author. Forge has no native remote, access control or secret scanner.
-Use trusted local directories and a trusted Djinn installation. Keep private
-material out of test projects and public history.
+**Back up the working files and the entire `.exec/` directory** before an
+upgrade, recovery, or deletion. For an interrupted checkout or merge, run
+`exec-forge recover` followed by `exec-forge fsck`. Recovery checks the
+journal against the recorded trees and metadata. If either command reports
+an unexpected state, stop and inspect the copy before making further changes.
 
-## License
+`exec-forge gc` reports unreachable objects. Only `exec-forge gc --prune`
+deletes eligible objects. The default retention period is 30 days, which you
+can specify with `--retain-days 30`. Never prune a damaged repository.
+For older repositories, review the [0.1 index and tag upgrade steps](docs/release-0.2.0.md#upgrade-an-existing-repository)
+before restaging files.
 
-[MIT](license) · [Third-party notices](notice.md)
+Forge 0.2.0 supports regular files up to 128 MiB with UTF-8 paths and Unix
+modes `100644` or `100755`. It excludes symlinks, submodules, and device
+files. Use trusted local directories and keep independent backups. Hashing
+and compression provide neither encryption nor author authentication.
+Forge has no native network transport, access control, or secret scanner.
+
+## Develop with the Execute starter kit
+
+Run `cargo test --locked` from the source checkout for the standard Rust
+tests. For the managed build, review the [contributor guide](docs/contributing.md)
+first. The bundled Djinn requires x86-64 Linux with glibc 2.38 or later,
+Git, Python 3.9 or later, and the runtime dependencies listed there.
+
+```sh
+./setup.sh
+.execute/djinn.an check
+.execute/djinn.an test
+.execute/djinn-runtime/bin/exec-forge --version
+```
+
+Setup builds Forge from this checkout. To install the optional local Git
+pre-commit audit, run `./setup.sh --install-hook`.
+
+In a managed checkout, use `.execute/djinn.an vcs`. Git manages staging,
+branches, and transport. Djinn records snapshots on Forge’s `main` branch,
+verifies their contents, and audits the proposed Git index. A Git-carried
+store accepts only supported references and reachable objects. Keep native
+branch operations and maintenance in separate standalone repositories.
+Keep private data out of public history and test fixtures.
+
+[MIT License](license) · [Third-party notices](notice.md)
