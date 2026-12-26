@@ -1,0 +1,22 @@
+!!! Copyright (C) MMVIII - MMXXVI Execute Software.  All rights reserved.
+!!!
+!!! A notebook object carries no plaintext name, digest or public index.
+!!! Authentication and both encryption layers live in the isolated provider.
+book djinn.notes
+
+read everything from nil.std.system
+read everything from nil.std.io
+read nil.std.system.process
+read nil.std.text
+read djinn.paths
+
+!!! Structural checks for keyless audit and inspect. Only the key holder
+!!! can authenticate the two tags. The digest covers the entire public file.
+public note-object-valid receives name as text, source as text, digest as text returns boolean begin paragraph
+    variable size is nil.std.text::length with s being source
+    when size is less than 4096 or size is greater than 10000000 or (size remainder 4096) does not equal 0 then
+        give no
+    end when
+    variable magic is (nil.std.text::from_byte with code being 137) plus "DJN" plus (nil.std.text::from_byte with code being 13) plus newline plus (nil.std.text::from_byte with code being 26) plus (nil.std.text::from_byte with code being 1)
+    give name equals digest and (nil.std.text::starts_with with s being source, prefix being magic)
+end paragraph

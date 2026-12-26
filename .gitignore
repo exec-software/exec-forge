@@ -1,0 +1,125 @@
+# ---------------------------------------------------------------------------
+# Execute corp baseline.  Do not remove entries above the project marker.
+# ---------------------------------------------------------------------------
+
+# Local private files. Only encrypted notebook objects are publishable.
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.p8
+*.kdbx
+*.unsealed
+.netrc
+_netrc
+.git-credentials
+id_dsa
+id_ecdsa
+id_ecdsa_sk
+id_ed25519_sk
+id_rsa
+id_ed25519
+.env
+.env.*
+!.env.example
+credentials.json
+secrets.nildata
+.djinn/vault/*.unsealed
+.djinn/vault/key
+
+# The managed pipeline.  The djinn-* areas ship with the repo, each carrying a
+# placeholder keep file; their *contents* are reproducible or transient and are
+# never committed.  setup.sh verifies the folders exist — it does not create
+# them — so the keep file must survive a clone.
+/.execute/djinn-void/*
+!/.execute/djinn-void/.gitkeep
+/.execute/djinn-runtime/audits/*
+!/.execute/djinn-runtime/audits/.gitkeep
+/.execute/djinn-runtime/logs/*
+!/.execute/djinn-runtime/logs/.gitkeep
+/.execute/djinn-runtime/warehouse/*
+!/.execute/djinn-runtime/warehouse/.gitkeep
+/.execute/djinn-runtime/canon.nildata
+# Installed support toolchain.  scripts/install-runtime.sh is the recipe; the
+# install itself is an artifact.  It also cannot be committed: nilcompiler is
+# 43.7 MB and nilassembler 40.6 MB, both past the 10 MB shard ceiling, and an
+# executable cannot be sharded and still run.
+/.execute/djinn-runtime/nil-sdk/
+/.execute/djinn-runtime/nil-web/
+/.execute/djinn-runtime/installed.nildata
+# Build output.  The source is committed; the artifact is rebuilt.
+/.execute/djinn/code/build/
+/.execute/djinn-templates/*
+!/.execute/djinn-templates/.gitkeep
+/.execute/djinn-licensing/*
+!/.execute/djinn-licensing/.gitkeep
+/.execute/djinn-archive/*
+!/.execute/djinn-archive/.gitkeep
+/.execute/djinn-api/*
+!/.execute/djinn-api/readme.md
+/.execute/djinn.exe
+
+# Ny crash artifacts are diagnostic noise, never committed.
+*.nycrash
+
+# Legacy ignore names from the pre-restructure layout.
+.djinn/
+/.execute/source/
+/.execute/void/
+/.execute/runtime/
+/.execute/audits/
+/.execute/logs/
+/.execute/vault/
+/.execute/canon/
+/.execute/hoard/
+/.execute/analysis/
+/.execute/pipeline/
+/.execute/djinn/code/build/
+/.execute/djinn/logs/
+
+# Project logs: keep the directory, drop the contents.
+logs/*
+!logs/.gitkeep
+
+# Build output anywhere it should not be.
+build/
+dist/
+target/
+# ...but the djinn build MODULE's source is code, not output: track it.
+!.execute/djinn/code/src/djinn/build/
+.nilbuild/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.pyc
+__pycache__/
+
+# Agent and editor state.
+.claude/
+.antimatter/
+.aider*
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# ---------------------------------------------------------------------------
+# Forge project files
+/.execute/djinn-runtime/bin/
+/.exec/*
+!/.exec/refs/
+/.exec/refs/*
+!/.exec/refs/HEAD
+!/.exec/refs/heads/
+/.exec/refs/heads/*
+!/.exec/refs/heads/main
+!/.exec/objects/
+notebook/
+notes-private/
+*.nycrash

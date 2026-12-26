@@ -1,0 +1,56 @@
+!!! Copyright (C) MMVIII - MMXXVI Execute Software.  All rights reserved.
+!!! Execute's public Forge starter uses Djinn's build, audit and VCS modules.
+book main
+
+read everything from nil.std.system
+read djinn.paths
+read djinn.inspect
+read djinn.vcs
+read djinn.graph
+read djinn.build
+read djinn.log
+read djinn.audit
+
+main returns number begin paragraph
+    variable command as text is "help"
+    when (arg_count with nothing) is greater than 0 then
+        set command to arg with index being 0
+    end when
+    when command equals "help" or command equals "--help" or command equals "-h" then
+        say "Djinn for Exec Forge"
+        say "  inspect | paths | graph census"
+        say "  audit [PATH] | audit --staged | audit --stdin | audit --detectors secrets"
+        say "  audit --accept-integrity  record a reviewed baseline after a clean scan"
+        say "  vcs --help               Git, conflict checks and portable Forge history"
+        say "  build | check | test | run [--project DIR] [-- ARG ...]"
+        give 0
+    end when
+    when command equals "version" or command equals "--version" then
+        say "Djinn for Exec Forge 0.2.0"
+        give 0
+    end when
+    variable result as number is 1
+    variable project-root as text is (find-project-root with nothing)
+    when command equals "build" or command equals "check" or command equals "test" or command equals "run" then
+        set project-root to build-project-root with nothing
+        set result to build-command-run with root being project-root
+    otherwise when command equals "inspect" then
+        set result to inspect-run with nothing
+    otherwise when command equals "paths" then
+        set result to paths-run with nothing
+    otherwise when command equals "audit" then
+        set result to audit-run with nothing
+    otherwise when command equals "graph" then
+        set result to graph-run with nothing
+    otherwise when command equals "vcs" then
+        set result to vcs-run with nothing
+    otherwise
+        say "Unknown command. Run djinn help."
+        give 1
+    end when
+    when project-root does not equal "" then
+        evaluate log-info with root being project-root, message being ("command " plus command plus " exited " plus (formatted "{result}"))
+        evaluate audit-event with root being project-root, event being command, project being "forge"
+    end when
+    give result
+end paragraph
