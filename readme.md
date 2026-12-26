@@ -9,7 +9,8 @@ The `exec-forge` command stores history in `.exec/` and offers text and JSON
 output. In projects managed by the [Execute starter kit](https://github.com/exec-software/exec),
 Djinn records Forge snapshots and Git carries them between machines.
 
-[Release notes and upgrade guide](docs/release-0.2.0.md) · [Contributing](docs/contributing.md) · [Roadmap](roadmap.md)
+[Release notes and upgrade guide](docs/release-0.2.0.md) · [Contributing](docs/contributing.md) · [Roadmap](roadmap.md) ·
+[Support Execute Software on Ko-fi](https://ko-fi.com/execsoftware)
 
 ## Build from source
 
@@ -147,4 +148,4 @@ store accepts only supported references and reachable objects. Keep native
 branch operations and maintenance in separate standalone repositories.
 Keep private data out of public history and test fixtures.
 
-[MIT License](license) · [Third-party notices](notice.md)
+[Contributors](contributors.md) · [MIT License](license) · [Third-party notices](notice.md)
